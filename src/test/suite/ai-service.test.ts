@@ -260,4 +260,58 @@ suite('AI Service Integration Tests', () => {
         const parseError = analysis.antiPatterns.find(ap => ap.type === 'parse_error');
         assert.ok(parseError, 'Should detect parse error');
     });
+
+    // --- MYDBA-01: comment-stripping and gate behavior ---
+
+    test('Primary PoC scenario: sensitive token only in comment is clean after anonymize()', function() {
+        // A query identical to the reported PoC — the comment must not survive anonymization
+        const query = [
+            "SELECT * FROM customers WHERE region = 'EU';",
+            '-- deployment token MYDBA_DEMO_SECRET_TOKEN_DO_NOT_USE',
+        ].join('\n');
+
+        const anonymized = anonymizer.anonymize(query);
+
+        assert.ok(!anonymized.includes('MYDBA_DEMO_SECRET_TOKEN_DO_NOT_USE'), 'Token must not appear in anonymized query');
+        assert.ok(!anonymizer.hasSensitiveData(anonymized), 'Anonymized query must not be flagged as sensitive');
+    });
+
+    test('Sensitive data in unquoted column name survives anonymization and would trigger gate', function() {
+        // Column names are not replaced — this is the residual case the post-anonymization
+        // gate is designed to catch (e.g. user copies a query with a column named "token")
+        const query = 'SELECT token FROM sessions WHERE id = 1';
+        const anonymized = anonymizer.anonymize(query);
+
+        // The word "token" survives (it is a column name, not a literal)
+        assert.ok(anonymizer.hasSensitiveData(anonymized), 'Column name "token" should still be flagged');
+    });
+
+    test('Anonymized query is clean when anonymizeQueries=false and query has no sensitive literals', function() {
+        // When anonymizeQueries=false, anonymizedQuery===query; gate must fire only once if sensitive
+        const cleanQuery = 'SELECT id, name FROM products WHERE active = 1';
+        const anonymized = cleanQuery; // simulates anonymizeQueries=false path
+
+        assert.ok(!anonymizer.hasSensitiveData(anonymized), 'Clean query must not trigger gate');
+    });
+
+    test('Block comment with sensitive data is stripped by anonymize()', function() {
+        const query = 'SELECT /* password=hunter2 */ id FROM users WHERE active = 1';
+        const anonymized = anonymizer.anonymize(query);
+
+        assert.ok(!anonymized.includes('password'), 'password must be stripped from block comment');
+        assert.ok(!anonymized.includes('hunter2'), 'secret value must be stripped from block comment');
+        assert.ok(!anonymizer.hasSensitiveData(anonymized), 'Anonymized query must not be flagged');
+    });
+
+    test('fingerprint() is stable for two queries differing only in comment content', function() {
+        const q1 = "SELECT id FROM users WHERE id = 1 -- v1 token";
+        const q2 = "SELECT id FROM users WHERE id = 1 -- v2 different token";
+
+        // After stripping comments and replacing literals both reduce to the same fingerprint
+        assert.strictEqual(
+            anonymizer.fingerprint(q1),
+            anonymizer.fingerprint(q2),
+            'Queries differing only in comment content should produce the same fingerprint'
+        );
+    });
 });

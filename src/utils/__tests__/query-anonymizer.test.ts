@@ -100,11 +100,12 @@ describe('QueryAnonymizer', () => {
             expect(result.length).toBeGreaterThan(0);
         });
 
-        it('should handle queries with comments', () => {
+        it('should strip line comments and not leak their content', () => {
             const query = "SELECT * FROM users -- This is a comment\nWHERE name = 'John'";
             const result = anonymizer.anonymize(query);
 
-            expect(result).toBeDefined();
+            expect(result).not.toContain('This is a comment');
+            expect(result).toContain('WHERE');
         });
 
         it('should handle multi-line queries', () => {
@@ -125,6 +126,83 @@ describe('QueryAnonymizer', () => {
             const result = anonymizer.anonymize(query);
 
             expect(result).toBeDefined();
+        });
+    });
+
+    describe('stripComments', () => {
+        it('should strip line comments with sensitive tokens', () => {
+            const query = 'SELECT 1 -- api_key: supersecret';
+            const result = anonymizer.stripComments(query);
+
+            expect(result).not.toContain('api_key');
+            expect(result).not.toContain('supersecret');
+            expect(result).toContain('SELECT 1');
+        });
+
+        it('should strip block comments with sensitive data', () => {
+            const query = 'SELECT /* password=abc123 */ id FROM users';
+            const result = anonymizer.stripComments(query);
+
+            expect(result).not.toContain('password');
+            expect(result).not.toContain('abc123');
+            expect(result).toContain('id FROM users');
+        });
+
+        it('should preserve token separation when replacing block comments', () => {
+            const query = 'SELECT id/*c*/FROM users';
+            const result = anonymizer.stripComments(query);
+
+            expect(result).toContain('id');
+            expect(result).toContain('FROM');
+            // Tokens must not be merged
+            expect(result).not.toContain('idFROM');
+        });
+
+        it('should strip an unterminated block comment to end of string', () => {
+            const query = 'SELECT id /* unterminated';
+            const result = anonymizer.stripComments(query);
+
+            expect(result).not.toContain('unterminated');
+            expect(result).toContain('SELECT id');
+        });
+
+        it('should strip multi-line block comments and preserve surrounding SQL', () => {
+            const query = 'SELECT\n/* line one\nline two\ntoken: secret */\nid FROM users';
+            const result = anonymizer.stripComments(query);
+
+            expect(result).not.toContain('token');
+            expect(result).not.toContain('secret');
+            expect(result).toContain('SELECT');
+            expect(result).toContain('id FROM users');
+        });
+
+        it('should not strip comment-like content inside string literals via anonymize()', () => {
+            // The string '-- not a comment' should be replaced by the literal pass,
+            // not double-processed by the comment-stripping pass
+            const query = "SELECT * FROM users WHERE note = '-- not a comment'";
+            const result = anonymizer.anonymize(query);
+
+            // The whole literal becomes ?, comment-stripping must not touch it
+            expect(result).toContain('note = ?');
+            expect(result).not.toContain('-- not a comment');
+        });
+
+        it('should strip MySQL # line comments', () => {
+            const query = 'SELECT id FROM users WHERE id = 1 # api_key: supersecret';
+            const result = anonymizer.stripComments(query);
+
+            expect(result).not.toContain('api_key');
+            expect(result).not.toContain('supersecret');
+            expect(result).toContain('SELECT id FROM users WHERE id = 1');
+        });
+
+        it('full pipeline: anonymize() + hasSensitiveData() returns false when token is only in a comment', () => {
+            const query = "SELECT * FROM customers WHERE region = 'EU';\n-- deployment token MYSECRET";
+            const anonymized = anonymizer.anonymize(query);
+
+            expect(anonymized).not.toContain('MYSECRET');
+            expect(anonymized).not.toContain('token');
+            expect(anonymizer.hasSensitiveData(anonymized)).toBe(false);
         });
     });
 });

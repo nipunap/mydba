@@ -70,14 +70,37 @@ export class QueryAnonymizer {
     }
 
     /**
+     * Strip SQL line and block comments from a query string.
+     * Must be called after string literals are replaced so that comment-like
+     * content inside quoted strings (e.g. 'see -- docs') is already gone.
+     */
+    public stripComments(query: string): string {
+        // Replace with a space to avoid merging adjacent tokens:
+        // SELECT id/*c*/FROM → SELECT id FROM, not SELECT idFROM
+        let stripped = query.replace(/\/\*[\s\S]*?\*\//g, ' ');
+        // Unterminated block comment — strip to end of string
+        stripped = stripped.replace(/\/\*[\s\S]*/g, '');
+        // Line comments -- ... (preserve the newline so line structure is kept)
+        stripped = stripped.replace(/--[^\r\n]*/g, '');
+        // MySQL/MariaDB # line comments
+        stripped = stripped.replace(/#[^\r\n]*/g, '');
+        return stripped;
+    }
+
+    /**
      * Fallback regex-based anonymization
      */
     private anonymizeWithRegex(query: string): string {
         let anonymized = query;
 
-        // Replace string literals
+        // Replace string literals first so comment-like content inside strings
+        // is neutralised before the comment-stripping pass runs
         anonymized = anonymized.replace(/'([^']*)'/g, '?');
         anonymized = anonymized.replace(/"([^"]*)"/g, '?');
+
+        // Strip SQL comments after string replacement so that numbers and
+        // sensitive tokens inside comments are removed before literal passes
+        anonymized = this.stripComments(anonymized);
 
         // Replace numeric literals (but not column names like col1)
         anonymized = anonymized.replace(/\b(\d+\.?\d*)\b/g, '?');
