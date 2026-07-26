@@ -5,6 +5,77 @@ All notable changes to the MyDBA extension will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-07-26
+
+### ⚠️ Breaking Changes
+
+- ` in the PR body
+
+## Type of Change
+
+<!-- Check all that apply -->
+
+- [ ] 🐛 Bug fix (non-breaking change which fixes an issue)
+- [ ] ✨ New feature (non-breaking change which adds functionality)
+- [ ] 💥 Breaking change (fix or feature that would cause existing functionality to not work as expected)
+- [ ] 📝 Documentation update
+- [ ] 🎨 Code style/refactoring
+- [ ] ⚡ Performance improvement
+- [ ] ✅ Test update
+- [ ] 🔧 Build/tooling update
+
+## Testing
+
+<!-- Describe the tests you ran and how to reproduce them -->
+
+- [ ] Unit tests pass (`npm run test:unit`)
+- [ ] Integration tests pass (`npm test`)
+- [ ] Linting passes (`npm run lint`)
+- [ ] Manual testing completed
+
+**Test Configuration:**
+- OS:
+- Node version:
+- VS Code version:
+
+## Breaking Changes
+
+<!-- If this PR introduces breaking changes, describe them here -->
+<!-- Include migration instructions for users -->
+
+**BREAKING CHANGE:** (if applicable)
+<!-- Describe what breaks and how users should migrate -->
+
+## Checklist
+
+- [ ] My code follows the style guidelines of this project
+- [ ] I have performed a self-review of my code
+- [ ] I have commented my code, particularly in hard-to-understand areas
+- [ ] I have made corresponding changes to the documentation
+- [ ] My changes generate no new warnings or errors
+- [ ] I have added tests that prove my fix is effective or that my feature works
+- [ ] New and existing unit tests pass locally with my changes
+- [ ] Any dependent changes have been merged and published
+
+## Related Issues
+
+<!-- Link any related issues here -->
+
+Closes #
+Related to #
+
+## Additional Context
+
+<!-- Add any other context, screenshots, or information about the PR here -->
+
+---
+
+**Note:** After merging, the version will be automatically bumped and the changelog will be updated based on your PR title. ([#16](https://github.com/nipunap/mydba/pull/16))
+
+### Fixed
+
+- Review findings: XSS, tests, secret storage, DB types, input vali… ([#16](https://github.com/nipunap/mydba/pull/16))
+
 ## [1.6.1] - 2026-06-11
 
 ### Fixed
