@@ -148,7 +148,9 @@ export class ConnectionDialogPanel {
                     user: config.sshUser,
                     keyPath: config.sshKeyPath,
                     privateKey: config.sshPrivateKey,
-                    passphrase: config.sshPassphrase
+                    passphrase: config.sshPassphrase,
+                    hostVerifier: config.sshHostVerifier,
+                    hostFingerprint: config.sshHostFingerprint
                 } : undefined,
                 awsIamAuth: config.awsIamEnabled ? {
                     region: config.awsRegion,
@@ -232,7 +234,9 @@ export class ConnectionDialogPanel {
                     user: config.sshUser,
                     keyPath: config.sshKeyPath,
                     privateKey: config.sshPrivateKey,
-                    passphrase: config.sshPassphrase
+                    passphrase: config.sshPassphrase,
+                    hostVerifier: config.sshHostVerifier,
+                    hostFingerprint: config.sshHostFingerprint
                 } : undefined,
                 awsIamAuth: config.awsIamEnabled ? {
                     region: config.awsRegion,
