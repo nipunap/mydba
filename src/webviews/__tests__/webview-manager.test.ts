@@ -8,7 +8,7 @@ describe('WebviewManager', () => {
     const context = { extensionUri: vscode.Uri.file('/tmp') } as unknown as vscode.ExtensionContext;
     const connectionManager = {
         getConnection: jest.fn(() => ({ id: 'c1', name: 'Test', type: 'mysql', host: 'localhost', port: 3306 })),
-        getAdapter: jest.fn(() => ({ isConnected: () => true }))
+        getAdapter: jest.fn(() => ({ isConnected: () => true, getGlobalVariables: async () => [] }))
     } as unknown as ConnectionManager;
 
     function mockPanel(): vscode.WebviewPanel {

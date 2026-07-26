@@ -26,6 +26,8 @@ export interface SSHConfig {
     keyPath?: string;           // Path to SSH private key file
     privateKey?: string;        // SSH private key content (stored in SecretStorage)
     passphrase?: string;        // SSH key passphrase
+    hostVerifier?: 'knownhosts' | 'accept' | 'fingerprint'; // SSH host key verification mode
+    hostFingerprint?: string;   // Expected SSH host key fingerprint (SHA256 hex)
 }
 
 export interface SSHTunnelInfo {

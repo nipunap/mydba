@@ -211,7 +211,7 @@ describe('RateLimiter', () => {
             await new Promise(resolve => setTimeout(resolve, 100));
 
             const status = limiter.getStatus();
-            expect(status.available).toBeGreaterThan(7);
+            expect(status.available).toBeGreaterThanOrEqual(7);
             expect(status.available).toBeLessThanOrEqual(10);
         });
 

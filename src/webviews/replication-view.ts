@@ -291,6 +291,13 @@ export class ReplicationView {
             padding: 16px;
             color: var(--vscode-editor-foreground);
         }
+        /* Layout debug outlines (toggle via body.layout-debug) */
+        body.layout-debug #topology-container { outline: 2px dashed rgba(255, 0, 255, 0.6); outline-offset: 4px; }
+        body.layout-debug #topology { outline: 2px dashed rgba(0, 255, 255, 0.6); outline-offset: -2px; }
+        body.layout-debug #status { outline: 2px dashed rgba(255, 165, 0, 0.6); outline-offset: 4px; }
+        body.layout-debug #controls { outline: 2px dashed rgba(76, 175, 80, 0.6); outline-offset: 4px; }
+        body.layout-debug .status-card { outline: 1px dotted rgba(200, 200, 200, 0.7); outline-offset: 2px; }
+        body.layout-debug .worker-modal-content { outline: 2px dashed rgba(244, 67, 54, 0.7); outline-offset: 2px; }
         .status-card {
             border: 1px solid var(--vscode-panel-border);
             padding: 16px;
@@ -438,6 +445,15 @@ export class ReplicationView {
         // Initialize - send ready message to trigger initial data load
         document.addEventListener('DOMContentLoaded', () => {
             vscode.postMessage({ command: 'ready' });
+        });
+        document.getElementById('toggle-layout-debug').addEventListener('click', () => {
+            document.body.classList.toggle('layout-debug');
+            // Re-render the topology so bounds boxes update immediately
+            // @ts-ignore
+            if (window.__mydbaLastReplicationMessage && typeof renderTopology === 'function') {
+                // @ts-ignore
+                renderTopology(window.__mydbaLastReplicationMessage);
+            }
         });
 
         function startIOThread() {
