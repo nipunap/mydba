@@ -44,6 +44,9 @@
         const sshUserField = document.getElementById('ssh-user');
         const sshKeyPathField = document.getElementById('ssh-key-path');
         const sshPassphraseField = document.getElementById('ssh-passphrase');
+        const sshHostVerifierDropdown = document.getElementById('ssh-host-verifier');
+        const sshFingerprintGroup = document.getElementById('ssh-fingerprint-group');
+        const sshHostFingerprintField = document.getElementById('ssh-host-fingerprint');
         const browseSSHKeyBtn = document.getElementById('browse-ssh-key');
 
         // AWS elements
@@ -83,6 +86,12 @@
             }
         });
 
+        sshHostVerifierDropdown?.addEventListener('change', (e) => {
+            if (sshFingerprintGroup) {
+                sshFingerprintGroup.style.display = e.target.value === 'fingerprint' ? 'block' : 'none';
+            }
+        });
+
         awsIamEnabledCheckbox?.addEventListener('change', (e) => {
             if (awsIamOptions) {
                 awsIamOptions.style.display = e.target.checked ? 'block' : 'none';
@@ -105,6 +114,11 @@
 
         // Initialize database type
         handleDatabaseTypeChange();
+
+        // Initialize SSH fingerprint group visibility
+        if (sshHostVerifierDropdown && sshFingerprintGroup) {
+            sshFingerprintGroup.style.display = sshHostVerifierDropdown.value === 'fingerprint' ? 'block' : 'none';
+        }
 
         // Listen for messages from extension
         window.addEventListener('message', event => {
@@ -275,6 +289,15 @@
                 if (sshPortField && config.ssh.port) sshPortField.value = config.ssh.port;
                 if (sshUserField && config.ssh.user) sshUserField.value = config.ssh.user;
                 if (sshKeyPathField && config.ssh.keyPath) sshKeyPathField.value = config.ssh.keyPath;
+                if (sshHostVerifierDropdown && config.ssh.hostVerifier) {
+                    sshHostVerifierDropdown.value = config.ssh.hostVerifier;
+                    if (sshFingerprintGroup) {
+                        sshFingerprintGroup.style.display = config.ssh.hostVerifier === 'fingerprint' ? 'block' : 'none';
+                    }
+                }
+                if (sshHostFingerprintField && config.ssh.hostFingerprint) {
+                    sshHostFingerprintField.value = config.ssh.hostFingerprint;
+                }
                 // Note: privateKey is stored securely and not loaded back into the form
             }
 
@@ -321,6 +344,8 @@
                 sshKeyPath: sshKeyPathField?.value?.trim() || undefined,
                 sshPrivateKey: sshPrivateKey || undefined,
                 sshPassphrase: sshPassphraseField?.value || undefined,
+                sshHostVerifier: sshHostVerifierDropdown?.value || undefined,
+                sshHostFingerprint: sshHostFingerprintField?.value?.trim() || undefined,
                 awsIamEnabled: awsIamEnabledCheckbox?.checked || false,
                 awsProfile: awsProfileField?.value?.trim() || undefined,
                 awsRegion: awsRegionDropdown?.value || undefined,

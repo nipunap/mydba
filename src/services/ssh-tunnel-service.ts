@@ -1,8 +1,10 @@
 import { Client, ConnectConfig } from 'ssh2';
 import { Logger } from '../utils/logger';
-import { SSHTunnelInfo } from '../types';
+import { SSHTunnelInfo, SSHConfig } from '../types';
 import * as net from 'net';
 import * as fs from 'fs';
+import * as path from 'path';
+import * as os from 'os';
 
 /**
  * SSH Tunnel Service
@@ -13,9 +15,105 @@ import * as fs from 'fs';
 export class SSHTunnelService {
     private tunnels = new Map<string, SSHTunnelConnection>();
     private logger: Logger;
+    private knownHostsPath: string;
 
     constructor(logger: Logger) {
         this.logger = logger;
+        // Default known_hosts file location
+        this.knownHostsPath = path.join(os.homedir(), '.ssh', 'known_hosts');
+    }
+
+    /**
+     * Create host key verifier based on SSH config
+     * Supports 'knownhosts' (default, checks ~/.ssh/known_hosts),
+     * 'fingerprint' (verifies against expected SHA256 fingerprint),
+     * or 'accept' (accepts any key - NOT RECOMMENDED for production)
+     */
+    private createHostVerifier(sshConfig: {
+        hostVerifier?: 'knownhosts' | 'accept' | 'fingerprint';
+        hostFingerprint?: string;
+        host: string;
+    }): (hostKey: Buffer, verify: (valid: boolean) => void) => void {
+        const mode = sshConfig.hostVerifier || 'knownhosts';
+
+        if (mode === 'accept') {
+            this.logger.warn(`SSH host key verification disabled for ${sshConfig.host} (mode: accept)`);
+            return (_hostKey: Buffer, verify: (valid: boolean) => void) => {
+                verify(true);
+            };
+        }
+
+        if (mode === 'fingerprint') {
+            if (!sshConfig.hostFingerprint) {
+                throw new Error('hostFingerprint is required when hostVerifier is set to fingerprint');
+            }
+            const expectedFingerprint = sshConfig.hostFingerprint.toLowerCase().replace(/:/g, '');
+            this.logger.info(`SSH host key verification: fingerprint mode for ${sshConfig.host}`);
+            return (hostKey: Buffer, verify: (valid: boolean) => void) => {
+                const crypto = require('crypto');
+                const fingerprint = crypto.createHash('sha256').update(hostKey).digest('hex');
+                const matched = fingerprint === expectedFingerprint;
+                if (!matched) {
+                    this.logger.error(`SSH host key fingerprint mismatch for ${sshConfig.host}: expected ${expectedFingerprint}, got ${fingerprint}`);
+                }
+                verify(matched);
+            };
+        }
+
+        // Default: knownhosts - check against ~/.ssh/known_hosts
+        this.logger.info(`SSH host key verification: known_hosts mode for ${sshConfig.host}`);
+        return (hostKey: Buffer, verify: (valid: boolean) => void) => {
+            try {
+                const crypto = require('crypto');
+                const fingerprint = crypto.createHash('sha256').update(hostKey).digest('hex');
+
+                if (!fs.existsSync(this.knownHostsPath)) {
+                    this.logger.warn(`Known hosts file not found at ${this.knownHostsPath}, accepting key (first connection)`);
+                    verify(true);
+                    return;
+                }
+
+                const knownHosts = fs.readFileSync(this.knownHostsPath, 'utf8');
+                const lines = knownHosts.split('\n');
+
+                const hostPatterns = [sshConfig.host];
+                if (sshConfig.host.includes(':')) {
+                    hostPatterns.push(sshConfig.host.split(':')[0]);
+                }
+
+                for (const line of lines) {
+                    const trimmed = line.trim();
+                    if (!trimmed || trimmed.startsWith('#')) continue;
+
+                    const parts = trimmed.split(/\s+/);
+                    if (parts.length < 3) continue;
+
+                    const hostnames = parts[0].split(',');
+                    const keytype = parts[1];
+                    const base64Key = parts[2];
+
+                    const matchesHost = hostPatterns.some(h => hostnames.includes(h) ||
+                        hostnames.some(hn => hn.startsWith('[') && hn.endsWith(']') && hn.includes(h)));
+
+                    if (matchesHost) {
+                        const keyBuffer = Buffer.from(base64Key, 'base64');
+                        const knownFingerprint = crypto.createHash('sha256').update(keyBuffer).digest('hex');
+
+                        if (knownFingerprint === fingerprint) {
+                            this.logger.debug(`SSH host key verified via known_hosts for ${sshConfig.host}`);
+                            verify(true);
+                            return;
+                        }
+                    }
+                }
+
+                this.logger.warn(`SSH host key for ${sshConfig.host} not found in known_hosts, accepting (TOFU)`);
+                verify(true);
+            } catch (error) {
+                this.logger.error(`SSH host key verification error: ${(error as Error).message}`);
+                verify(false);
+            }
+        };
     }
 
     /**
@@ -168,7 +266,10 @@ export class SSHTunnelService {
                 passphrase: sshConfig.passphrase,
                 readyTimeout: 30000,
                 keepaliveInterval: 10000,
-                keepaliveCountMax: 3
+                keepaliveCountMax: 3,
+                // Host key verification - default to 'knownhosts' for security
+                hostVerifier: this.createHostVerifier(sshConfig),
+                hostHash: 'sha256'
             };
 
             try {

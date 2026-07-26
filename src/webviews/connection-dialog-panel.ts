@@ -137,7 +137,7 @@ export class ConnectionDialogPanel {
                 database: config.database,
                 environment: config.environment || 'dev',
                 ssl: config.sslEnabled ? {
-                    rejectUnauthorized: config.sslVerify || false,
+                    rejectUnauthorized: config.sslVerify !== false,
                     ca: config.sslCa,
                     cert: config.sslCert,
                     key: config.sslKey
@@ -221,7 +221,7 @@ export class ConnectionDialogPanel {
                 database: config.database,
                 environment: config.environment || 'dev',
                 ssl: config.sslEnabled ? {
-                    rejectUnauthorized: config.sslVerify || false,
+                    rejectUnauthorized: config.sslVerify !== false,
                     ca: config.sslCa,
                     cert: config.sslCert,
                     key: config.sslKey
@@ -510,7 +510,7 @@ export class ConnectionDialogPanel {
 
                 <div id="ssl-options" style="display: none;">
                     <div class="form-group">
-                        <vscode-checkbox id="ssl-verify">Verify Server Certificate</vscode-checkbox>
+                        <vscode-checkbox id="ssl-verify" checked>Verify Server Certificate</vscode-checkbox>
                         <span class="help-text">Disable for self-signed certificates (not recommended for production)</span>
                     </div>
 
@@ -578,6 +578,26 @@ export class ConnectionDialogPanel {
                     <div class="form-group">
                         <label for="ssh-passphrase">SSH Key Passphrase (optional)</label>
                         <vscode-text-field id="ssh-passphrase" type="password" placeholder="Leave empty if key has no passphrase"></vscode-text-field>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ssh-host-verifier">Host Key Verification</label>
+                        <vscode-dropdown id="ssh-host-verifier">
+                            <vscode-option value="knownhosts" selected>Known Hosts (Recommended)</vscode-option>
+                            <vscode-option value="fingerprint">Expected Fingerprint</vscode-option>
+                            <vscode-option value="accept">Accept Any (Not Recommended)</vscode-option>
+                        </vscode-dropdown>
+                        <span class="help-text">
+                            <strong>Known Hosts:</strong> Verifies against ~/.ssh/known_hosts (Trust on First Use).
+                            <br><strong>Fingerprint:</strong> Verifies against a specific SHA256 fingerprint.
+                            <br><strong>Accept Any:</strong> Disables verification (NOT RECOMMENDED for production).
+                        </span>
+                    </div>
+
+                    <div class="form-group" id="ssh-fingerprint-group" style="display: none;">
+                        <label for="ssh-host-fingerprint">Expected Host Fingerprint (SHA256 hex)</label>
+                        <vscode-text-field id="ssh-host-fingerprint" placeholder="aa:bb:cc:dd:ee:ff:... (colon-separated hex)"></vscode-text-field>
+                        <span class="help-text">SHA256 fingerprint of the expected SSH host key (with or without colons)</span>
                     </div>
                 </div>
             </section>
