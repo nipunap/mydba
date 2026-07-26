@@ -1,10 +1,11 @@
 import { Client, ConnectConfig } from 'ssh2';
 import { Logger } from '../utils/logger';
-import { SSHTunnelInfo, SSHConfig } from '../types';
+import { SSHTunnelInfo } from '../types';
 import * as net from 'net';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
+import * as crypto from 'crypto';
 
 /**
  * SSH Tunnel Service
@@ -50,7 +51,6 @@ export class SSHTunnelService {
             const expectedFingerprint = sshConfig.hostFingerprint.toLowerCase().replace(/:/g, '');
             this.logger.info(`SSH host key verification: fingerprint mode for ${sshConfig.host}`);
             return (hostKey: Buffer, verify: (valid: boolean) => void) => {
-                const crypto = require('crypto');
                 const fingerprint = crypto.createHash('sha256').update(hostKey).digest('hex');
                 const matched = fingerprint === expectedFingerprint;
                 if (!matched) {
@@ -64,7 +64,6 @@ export class SSHTunnelService {
         this.logger.info(`SSH host key verification: known_hosts mode for ${sshConfig.host}`);
         return (hostKey: Buffer, verify: (valid: boolean) => void) => {
             try {
-                const crypto = require('crypto');
                 const fingerprint = crypto.createHash('sha256').update(hostKey).digest('hex');
 
                 if (!fs.existsSync(this.knownHostsPath)) {
@@ -89,7 +88,7 @@ export class SSHTunnelService {
                     if (parts.length < 3) continue;
 
                     const hostnames = parts[0].split(',');
-                    const keytype = parts[1];
+                    const _keytype = parts[1];
                     const base64Key = parts[2];
 
                     const matchesHost = hostPatterns.some(h => hostnames.includes(h) ||
