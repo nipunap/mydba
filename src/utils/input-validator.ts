@@ -103,7 +103,7 @@ export class InputValidator {
         }
 
         // Validate type
-        const validTypes: DatabaseType[] = ['mysql', 'mariadb', 'postgresql', 'redis', 'valkey'];
+        const validTypes: DatabaseType[] = ['mysql', 'mariadb'];
         if (!config.type || !validTypes.includes(config.type)) {
             return { valid: false, error: 'Invalid database type' };
         }
@@ -171,10 +171,9 @@ export class InputValidator {
     static hasSQLInjectionPattern(sql: string, allowDataModification: boolean = false): boolean {
         // Check for common SQL injection patterns
         const alwaysDangerousPatterns = [
-            /(\$\{|\$\w+)/,                    // Template literals or variables
+            /(\$\{)/,                           // Template literal interpolation
             /(union\s+select)/i,                // UNION SELECT
             /(drop\s+table)/i,                  // DROP TABLE
-            /(-{2}|\/\*|\*\/)/,                 // SQL comments
             /\b(xp_|sp_)\w+/i,                  // Stored procedures (xp_, sp_ prefix)
             /\b(exec|execute)\s+/i,             // EXEC/EXECUTE followed by space (stored procedure call)
             /\bconcat\s*\(/i,                   // CONCAT function call (injection vector)
@@ -206,10 +205,10 @@ export class InputValidator {
      */
     static isParameterizedQuery(sql: string, params?: unknown[]): ValidationResult {
         // Check for template literals or string interpolation
-        if (sql.includes('${') || sql.includes('$')) {
+        if (sql.includes('${')) {
             return {
                 valid: false,
-                error: 'Query contains template literal or string interpolation. Use parameterized queries with ? placeholders.'
+                error: 'Query contains template literal interpolation. Use parameterized queries with ? placeholders.'
             };
         }
 

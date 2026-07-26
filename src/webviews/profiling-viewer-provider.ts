@@ -281,6 +281,18 @@ export class ProfilingViewerProvider extends BaseWebviewProvider {
     <script>
         const vscode = acquireVsCodeApi();
 
+        function escapeHtml(text) {
+            if (typeof text !== 'string') return String(text ?? '');
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function safeCssColor(color) {
+            if (typeof color === 'string' && color.startsWith('#')) return color;
+            return '#4CAF50';
+        }
+
         function renderProfile(profileData) {
             const content = document.getElementById('content');
             if (!profileData || !profileData.stages || profileData.stages.length === 0) {
@@ -310,7 +322,7 @@ export class ProfilingViewerProvider extends BaseWebviewProvider {
                         <div class="metric-label">Execution Stages</div>
                     </div>
                     <div class="metric">
-                        <div class="metric-value">\${profileData.stages[0]?.name || 'N/A'}</div>
+                        <div class="metric-value">\${escapeHtml(profileData.stages[0]?.name || 'N/A')}</div>
                         <div class="metric-label">Slowest Stage</div>
                     </div>
                 </div>
@@ -319,10 +331,10 @@ export class ProfilingViewerProvider extends BaseWebviewProvider {
                     <div class="timeline-title">Execution Timeline</div>
                     <div class="waterfall">
                         \${profileData.stages.map(stage => \`
-                            <div class="stage" style="width: \${(stage.duration / maxDuration) * 100}%; background-color: \${stage.color};"
-                                 title="\${stage.name}: \${stage.duration.toFixed(2)}ms (\${stage.percentage.toFixed(1)}%)">
+                            <div class="stage" style="width: \${(stage.duration / maxDuration) * 100}%; background-color: \${safeCssColor(stage.color)};"
+                                 title="\${escapeHtml(stage.name)}: \${escapeHtml(stage.duration.toFixed(2))}ms (\${escapeHtml(stage.percentage.toFixed(1))}%)">
                                 <div class="stage-tooltip">
-                                    \${stage.name}: \${stage.duration.toFixed(2)}ms (\${stage.percentage.toFixed(1)}%)
+                                    \${escapeHtml(stage.name)}: \${escapeHtml(stage.duration.toFixed(2))}ms (\${escapeHtml(stage.percentage.toFixed(1))}%)
                                 </div>
                             </div>
                         \`).join('')}
@@ -333,10 +345,10 @@ export class ProfilingViewerProvider extends BaseWebviewProvider {
                     <div class="timeline-title">Stage Details</div>
                     \${profileData.stages.map(stage => \`
                         <div class="stage-item">
-                            <div class="stage-name">\${stage.name}</div>
+                            <div class="stage-name">\${escapeHtml(stage.name)}</div>
                             <div style="display: flex; align-items: center;">
-                                <div class="stage-duration">\${stage.duration.toFixed(2)}ms</div>
-                                <div class="stage-percentage">(\${stage.percentage.toFixed(1)}%)</div>
+                                <div class="stage-duration">\${escapeHtml(stage.duration.toFixed(2))}ms</div>
+                                <div class="stage-percentage">(\${escapeHtml(stage.percentage.toFixed(1))}%)</div>
                             </div>
                         </div>
                     \`).join('')}
@@ -358,14 +370,14 @@ export class ProfilingViewerProvider extends BaseWebviewProvider {
             // Find slowest stage
             const slowestStage = stages.reduce((max, stage) => stage.duration > max.duration ? stage : max);
             if (slowestStage.duration > totalDuration * 0.5) {
-                insights.push(\`<div class="insight-item">• <strong>\${slowestStage.name}</strong> takes \${(slowestStage.duration / totalDuration * 100).toFixed(1)}% of total time - consider optimization</div>\`);
+                insights.push(\`<div class="insight-item">• <strong>\${escapeHtml(slowestStage.name)}</strong> takes \${escapeHtml((slowestStage.duration / totalDuration * 100).toFixed(1))}% of total time - consider optimization</div>\`);
             }
 
             // Check for I/O intensive stages
             const ioStages = stages.filter(s => s.name.toLowerCase().includes('read') || s.name.toLowerCase().includes('write'));
             if (ioStages.length > 0) {
                 const ioDuration = ioStages.reduce((sum, stage) => sum + stage.duration, 0);
-                insights.push(\`<div class="insight-item">• I/O operations (\${ioStages.map(s => s.name).join(', ')}) take \${(ioDuration / totalDuration * 100).toFixed(1)}% of time</div>\`);
+                insights.push(\`<div class="insight-item">• I/O operations (\${ioStages.map(s => escapeHtml(s.name)).join(', ')}) take \${escapeHtml((ioDuration / totalDuration * 100).toFixed(1))}% of time</div>\`);
             }
 
             // Check for sorting stages
@@ -409,7 +421,7 @@ export class ProfilingViewerProvider extends BaseWebviewProvider {
                         <div class="empty-state">
                             <div class="empty-state-icon">❌</div>
                             <div>Error loading profiling data</div>
-                            <div style="font-size: 12px; margin-top: 8px;">\${message.error}</div>
+                            <div style="font-size: 12px; margin-top: 8px;">\${escapeHtml(message.error)}</div>
                         </div>
                     \`;
                     break;

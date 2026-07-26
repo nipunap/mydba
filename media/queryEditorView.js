@@ -295,11 +295,11 @@
             html += '<table class="explain-table">';
 
             if (queryBlock.select_id) {
-                html += `<tr><td>Select ID</td><td>${queryBlock.select_id}</td></tr>`;
+                html += `<tr><td>Select ID</td><td>${escapeHtml(queryBlock.select_id)}</td></tr>`;
             }
             if (queryBlock.cost_info) {
-                html += `<tr><td>Query Cost</td><td>${queryBlock.cost_info.query_cost || 'N/A'}</td></tr>`;
-                html += `<tr><td>Rows Examined</td><td>${queryBlock.cost_info.read_cost || 'N/A'}</td></tr>`;
+                html += `<tr><td>Query Cost</td><td>${escapeHtml(queryBlock.cost_info.query_cost || 'N/A')}</td></tr>`;
+                html += `<tr><td>Rows Examined</td><td>${escapeHtml(queryBlock.cost_info.read_cost || 'N/A')}</td></tr>`;
             }
 
             html += '</table></div>';
@@ -311,20 +311,21 @@
                 html += '<table class="explain-table">';
 
                 const table = queryBlock.table;
-                html += `<tr><td>Table Name</td><td><strong>${table.table_name || 'N/A'}</strong></td></tr>`;
-                html += `<tr><td>Access Type</td><td><span class="access-type ${table.access_type}">${table.access_type || 'N/A'}</span></td></tr>`;
+                html += `<tr><td>Table Name</td><td><strong>${escapeHtml(table.table_name || 'N/A')}</strong></td></tr>`;
+                html += `<tr><td>Access Type</td><td><span class="access-type ${safeCssClass(table.access_type)}">${escapeHtml(table.access_type || 'N/A')}</span></td></tr>`;
 
                 if (table.possible_keys) {
-                    html += `<tr><td>Possible Keys</td><td>${Array.isArray(table.possible_keys) ? table.possible_keys.join(', ') : table.possible_keys}</td></tr>`;
+                    const keysStr = Array.isArray(table.possible_keys) ? table.possible_keys.join(', ') : table.possible_keys;
+                    html += `<tr><td>Possible Keys</td><td>${escapeHtml(keysStr)}</td></tr>`;
                 }
                 if (table.key) {
-                    html += `<tr><td>Key Used</td><td><strong>${table.key}</strong></td></tr>`;
+                    html += `<tr><td>Key Used</td><td><strong>${escapeHtml(table.key)}</strong></td></tr>`;
                 }
                 if (table.rows_examined_per_scan) {
-                    html += `<tr><td>Rows Examined</td><td>${table.rows_examined_per_scan}</td></tr>`;
+                    html += `<tr><td>Rows Examined</td><td>${escapeHtml(table.rows_examined_per_scan)}</td></tr>`;
                 }
                 if (table.filtered) {
-                    html += `<tr><td>Filtered</td><td>${table.filtered}%</td></tr>`;
+                    html += `<tr><td>Filtered</td><td>${escapeHtml(table.filtered)}%</td></tr>`;
                 }
 
                 html += '</table></div>';
@@ -334,10 +335,10 @@
                     html += '<div class="explain-section">';
                     html += '<h4>Cost Details</h4>';
                     html += '<table class="explain-table">';
-                    html += `<tr><td>Read Cost</td><td>${table.cost_info.read_cost || 'N/A'}</td></tr>`;
-                    html += `<tr><td>Eval Cost</td><td>${table.cost_info.eval_cost || 'N/A'}</td></tr>`;
-                    html += `<tr><td>Prefix Cost</td><td>${table.cost_info.prefix_cost || 'N/A'}</td></tr>`;
-                    html += `<tr><td>Data Read Per Join</td><td>${table.cost_info.data_read_per_join || 'N/A'}</td></tr>`;
+                    html += `<tr><td>Read Cost</td><td>${escapeHtml(table.cost_info.read_cost || 'N/A')}</td></tr>`;
+                    html += `<tr><td>Eval Cost</td><td>${escapeHtml(table.cost_info.eval_cost || 'N/A')}</td></tr>`;
+                    html += `<tr><td>Prefix Cost</td><td>${escapeHtml(table.cost_info.prefix_cost || 'N/A')}</td></tr>`;
+                    html += `<tr><td>Data Read Per Join</td><td>${escapeHtml(table.cost_info.data_read_per_join || 'N/A')}</td></tr>`;
                     html += '</table></div>';
                 }
             }
@@ -360,6 +361,17 @@
 
         // Highlight performance issues
         highlightExplainIssues();
+    }
+
+    function escapeHtml(text) {
+        if (typeof text !== 'string') return String(text ?? '');
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function safeCssClass(value) {
+        return String(value).replace(/[^a-zA-Z0-9-]/g, '');
     }
 
     function highlightExplainIssues() {
