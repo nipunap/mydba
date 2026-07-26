@@ -239,13 +239,20 @@ export class ExplainViewerProvider extends BaseWebviewProvider {
     <script>
         const vscode = acquireVsCodeApi();
 
+        function escapeHtml(text) {
+            if (typeof text !== 'string') return String(text ?? '');
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
         function renderExplainNode(node) {
             const severityClass = \`severity-\${node.severity}\`;
             const suggestionHtml = node.suggestion ? \`
                 <div class="suggestion">
                     <div class="suggestion-title">💡 Optimization Suggestion</div>
-                    <div class="suggestion-sql">\${node.suggestion.sql}</div>
-                    <div class="suggestion-impact">\${node.suggestion.impact}</div>
+                    <div class="suggestion-sql">\${escapeHtml(node.suggestion.sql)}</div>
+                    <div class="suggestion-impact">\${escapeHtml(node.suggestion.impact)}</div>
                 </div>
             \` : '';
 
@@ -256,11 +263,11 @@ export class ExplainViewerProvider extends BaseWebviewProvider {
             return \`
                 <div class="node \${severityClass}">
                     <div class="node-header">
-                        <div class="operation">\${node.operation}</div>
-                        <div class="metrics">Rows: \${node.rows.toLocaleString()} | Cost: \${node.cost}</div>
+                        <div class="operation">\${escapeHtml(node.operation)}</div>
+                        <div class="metrics">Rows: \${escapeHtml(node.rows.toLocaleString())} | Cost: \${escapeHtml(node.cost)}</div>
                     </div>
                     <div class="details">
-                        \${node.operation} operation affecting \${node.rows.toLocaleString()} rows
+                        \${escapeHtml(node.operation)} operation affecting \${escapeHtml(node.rows.toLocaleString())} rows
                     </div>
                     \${suggestionHtml}
                     \${childrenHtml}
@@ -320,7 +327,7 @@ export class ExplainViewerProvider extends BaseWebviewProvider {
                         <div class="empty-state">
                             <div class="empty-state-icon">❌</div>
                             <div>Error loading EXPLAIN plan</div>
-                            <div style="font-size: 12px; margin-top: 8px;">\${message.error}</div>
+                            <div style="font-size: 12px; margin-top: 8px;">\${escapeHtml(message.error)}</div>
                         </div>
                     \`;
                     break;

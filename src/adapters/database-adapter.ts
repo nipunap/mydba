@@ -2,10 +2,7 @@ import { ConnectionConfig, ConnectionTestResult } from '../services/connection-m
 
 export enum DatabaseType {
     MYSQL = 'mysql',
-    MARIADB = 'mariadb',
-    POSTGRESQL = 'postgresql',
-    REDIS = 'redis',
-    VALKEY = 'valkey'
+    MARIADB = 'mariadb'
 }
 
 export interface VersionRange {

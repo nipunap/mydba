@@ -47,15 +47,15 @@ export class SecretStorageService {
     async storeCredentials(connectionId: string, credentials: Credentials): Promise<void> {
         const promises: Promise<void>[] = [];
 
-        if (credentials.password) {
+        if (credentials.password !== undefined) {
             promises.push(this.store(`mydba.connection.${connectionId}.password`, credentials.password));
         }
 
-        if (credentials.sshKey) {
+        if (credentials.sshKey !== undefined) {
             promises.push(this.store(`mydba.connection.${connectionId}.sshKey`, credentials.sshKey));
         }
 
-        if (credentials.sshPassphrase) {
+        if (credentials.sshPassphrase !== undefined) {
             promises.push(this.store(`mydba.connection.${connectionId}.sshPassphrase`, credentials.sshPassphrase));
         }
 

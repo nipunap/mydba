@@ -207,14 +207,15 @@ describe('InputValidator', () => {
       expect(InputValidator.hasSQLInjectionPattern(sql)).toBe(true);
     });
 
-    it('should block SQL comments', () => {
-      expect(InputValidator.hasSQLInjectionPattern(`SELECT * FROM users -- comment`)).toBe(true);
-      expect(InputValidator.hasSQLInjectionPattern(`SELECT * FROM users /* comment */`)).toBe(true);
+    it('should block template literal interpolation (${...})', () => {
+      expect(InputValidator.hasSQLInjectionPattern(`SELECT * FROM \${table}`)).toBe(true);
+      // Bare $ in SQL is allowed (MySQL user variables, string literals)
+      expect(InputValidator.hasSQLInjectionPattern(`SELECT * FROM $table`)).toBe(false);
     });
 
-    it('should block template literals', () => {
-      expect(InputValidator.hasSQLInjectionPattern(`SELECT * FROM \${table}`)).toBe(true);
-      expect(InputValidator.hasSQLInjectionPattern(`SELECT * FROM $table`)).toBe(true);
+    it('should NOT block SQL comments (legitimate in EXPLAIN/DBA workflows)', () => {
+      expect(InputValidator.hasSQLInjectionPattern(`SELECT * FROM users -- comment`)).toBe(false);
+      expect(InputValidator.hasSQLInjectionPattern(`SELECT * FROM users /* comment */`)).toBe(false);
     });
 
     it('should block OR-based injection', () => {
