@@ -108,6 +108,7 @@ export interface AIProviderConfig {
     enabled: boolean;
     anonymizeQueries: boolean;
     includeSchemaContext: boolean;
+    confirmBeforeSend?: boolean;
     openaiModel?: string;
     anthropicModel?: string;
     ollamaEndpoint?: string;

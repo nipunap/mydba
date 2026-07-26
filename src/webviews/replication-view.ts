@@ -328,7 +328,7 @@ export class ReplicationView {
             position: relative;
         }
         #topology {
-            border: 1px solid var(--vscode-panel-border);
+            border: 2px solid var(--vscode-panel-border);
             border-radius: 4px;
             margin: 16px 0;
             min-height: 500px;
@@ -397,11 +397,8 @@ export class ReplicationView {
         }
     </style>
 </head>
-<body class="layout-debug">
-    <div style="display:flex; justify-content: space-between; align-items: center; gap: 12px;">
-        <h2 style="margin: 0;">Replication Monitor</h2>
-        <button id="toggle-layout-debug" class="btn" style="padding: 4px 8px; font-size: 12px;" title="Toggle layout borders/outlines">Layout borders</button>
-    </div>
+<body>
+    <h2>Replication Monitor</h2>
 
     <!-- Topology Visualization -->
     <div id="topology-container">
@@ -478,9 +475,6 @@ export class ReplicationView {
         window.addEventListener('message', event => {
             const message = event.data;
             if (message.command === 'replicationStatus') {
-                // Cache latest for debug toggle re-render
-                // @ts-ignore
-                window.__mydbaLastReplicationMessage = message;
                 renderStatus(message);
                 renderTopology(message);
             } else if (message.command === 'controlResult') {

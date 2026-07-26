@@ -8,7 +8,7 @@ try {
     const anyWindow = /** @type {any} */ (window);
     vscodeApi = anyWindow.__mydbaVscodeApi;
 } catch (err) {
-    // Avoid noisy logs; this is only an issue if the user clicks worker details.
+    console.warn('[ReplicationTopology] Unable to read VS Code API from window', err);
 }
 
 let currentData = null;
@@ -19,6 +19,9 @@ const CARD_WIDTH = 190;
 const CARD_HEIGHT = 70;
 const CARD_PADDING_X = CARD_WIDTH / 2 + 10; // Half width + margin
 const CARD_PADDING_Y = CARD_HEIGHT / 2 + 10; // Half height + margin
+
+console.log('[ReplicationTopology] Script loaded - Version 2.6 ultra compact');
+console.log('[ReplicationTopology] Card dimensions:', { CARD_WIDTH, CARD_HEIGHT });
 
 // Initialize topology on DOM ready
 document.addEventListener('DOMContentLoaded', () => {
@@ -35,8 +38,8 @@ function renderTopology(data) {
     // Clear existing visualization
     const container = document.getElementById('topology');
     container.innerHTML = '';
-    const debugLayout =
-        (document && document.body && document.body.classList && document.body.classList.contains('layout-debug')) || false;
+
+    console.log('[ReplicationTopology] Rendering with card dimensions:', { CARD_WIDTH, CARD_HEIGHT, CARD_PADDING_X, CARD_PADDING_Y });
 
     // If standalone, show message
     if (role === 'standalone') {
@@ -122,18 +125,20 @@ function renderTopology(data) {
     const width = container.clientWidth;
     const height = 500;
 
+    console.log('[ReplicationTopology] SVG dimensions:', { width, height, CARD_PADDING_X, CARD_PADDING_Y });
+    console.log('[ReplicationTopology] Calculated bounds:', {
+        minX: CARD_PADDING_X,
+        maxX: width - CARD_PADDING_X,
+        minY: CARD_PADDING_Y,
+        maxY: height - CARD_PADDING_Y
+    });
+
     const svg = d3.select('#topology')
         .append('svg')
         .attr('width', width)
         .attr('height', height)
         .attr('viewBox', [0, 0, width, height])
         .attr('style', 'max-width: 100%; height: auto; cursor: move;');
-
-    if (debugLayout) {
-        // Outline the SVG to see if inner elements exceed it
-        svg.style('outline', '2px dashed rgba(255, 0, 255, 0.75)');
-        svg.style('outline-offset', '-2px');
-    }
 
     // Add zoom controls container
     const controlsHtml = `
@@ -147,33 +152,6 @@ function renderTopology(data) {
 
     // Create a group for zoom/pan
     const g = svg.append('g');
-
-    // Visual bounds to debug card clamping vs. viewport (only when layout-debug is on)
-    if (debugLayout) {
-        const debugLayer = g.append('g').attr('pointer-events', 'none');
-
-        // Full viewport box
-        debugLayer.append('rect')
-            .attr('x', 0)
-            .attr('y', 0)
-            .attr('width', width)
-            .attr('height', height)
-            .attr('fill', 'none')
-            .attr('stroke', 'rgba(0, 255, 255, 0.75)')
-            .attr('stroke-width', 1)
-            .attr('stroke-dasharray', '4,3');
-
-        // Clamped safe area based on card padding
-        debugLayer.append('rect')
-            .attr('x', CARD_PADDING_X)
-            .attr('y', CARD_PADDING_Y)
-            .attr('width', Math.max(0, width - CARD_PADDING_X * 2))
-            .attr('height', Math.max(0, height - CARD_PADDING_Y * 2))
-            .attr('fill', 'none')
-            .attr('stroke', 'rgba(255, 165, 0, 0.85)')
-            .attr('stroke-width', 1)
-            .attr('stroke-dasharray', '6,4');
-    }
 
     // Set up zoom behavior
     const zoom = d3.zoom()
@@ -217,6 +195,7 @@ function renderTopology(data) {
         .force('x', d3.forceX(d => {
             // Position master nodes on the left, replicas on the right
             const targetX = d.role === 'master' ? width * 0.25 : width * 0.75;
+            console.log(`[ReplicationTopology] Target X for ${d.id} (${d.role}): ${targetX}`);
             return targetX;
         }).strength(0.8))
         .force('y', d3.forceY(d => {
@@ -248,26 +227,19 @@ function renderTopology(data) {
         .join('g')
         .call(drag(simulation));
 
-    // Debug rectangles around each node/card to see what exceeds the viewport
-    if (debugLayout) {
-        node.append('rect')
-            .attr('x', -CARD_WIDTH / 2)
-            .attr('y', -CARD_HEIGHT / 2)
-            .attr('width', CARD_WIDTH)
-            .attr('height', CARD_HEIGHT)
-            .attr('fill', 'none')
-            .attr('stroke', 'rgba(255, 0, 255, 0.7)')
-            .attr('stroke-width', 1)
-            .attr('stroke-dasharray', '3,2')
-            .style('pointer-events', 'none');
-    }
-
     // Add card background using foreignObject for HTML rendering
     const foreignObj = node.append('foreignObject')
         .attr('x', -CARD_WIDTH / 2)
         .attr('y', -CARD_HEIGHT / 2)
         .attr('width', CARD_WIDTH)
         .attr('height', CARD_HEIGHT);
+
+    console.log('[ReplicationTopology] Created foreignObject with dimensions:', {
+        x: -CARD_WIDTH / 2,
+        y: -CARD_HEIGHT / 2,
+        width: CARD_WIDTH,
+        height: CARD_HEIGHT
+    });
 
     foreignObj.append('xhtml:div')
         .style('width', `${CARD_WIDTH}px`)
@@ -284,7 +256,7 @@ function renderTopology(data) {
         .style('font-family', 'var(--vscode-font-family)')
         .style('font-size', '10px')
         .style('color', 'var(--vscode-editor-foreground)')
-        .style('box-shadow', '0 2px 8px rgba(0,0,0,0.25)')
+        .style('box-shadow', 'inset 0 0 0 1px var(--vscode-panel-border), 0 2px 8px rgba(0,0,0,0.25)')
         .html(d => {
             const roleLabel = d.role === 'master' ? '📤 Master' : '📥 Replica';
             const hasLag = d.lag !== null && d.lag !== undefined && !isNaN(d.lag);
@@ -338,12 +310,25 @@ function renderTopology(data) {
     });
 
     // Update positions on tick
+    let tickCount = 0;
     simulation.on('tick', () => {
         // Constrain nodes to viewport using dynamic card dimensions BEFORE rendering
         nodes.forEach(d => {
+            const oldX = d.x;
+            const oldY = d.y;
             d.x = Math.max(CARD_PADDING_X, Math.min(width - CARD_PADDING_X, d.x));
             d.y = Math.max(CARD_PADDING_Y, Math.min(height - CARD_PADDING_Y, d.y));
+
+            if (tickCount < 3 && (oldX !== d.x || oldY !== d.y)) {
+                console.log(`[ReplicationTopology] Clamped ${d.id}: (${oldX.toFixed(1)}, ${oldY.toFixed(1)}) -> (${d.x.toFixed(1)}, ${d.y.toFixed(1)})`);
+            }
         });
+
+        // Log first few ticks for debugging
+        if (tickCount < 3) {
+            console.log(`[ReplicationTopology] Tick ${tickCount}: node positions`, nodes.map(n => ({ id: n.id, x: Math.round(n.x), y: Math.round(n.y) })));
+            tickCount++;
+        }
 
         link
             .attr('x1', d => {
@@ -408,14 +393,8 @@ function drag(simulation) {
  * Show worker details modal for a node
  */
 function showWorkerDetails(node) {
-    if (!vscodeApi) {
-        // Only log when the user clicks the icon; this indicates host didn't provide the API
-        console.warn('[ReplicationTopology] VS Code API not available; cannot request worker details');
-        return;
-    }
-
     // Request worker data from extension
-    vscodeApi.postMessage({ command: 'getWorkers' });
+    vscode.postMessage({ command: 'getWorkers' });
 
     // Show loading modal
     const modal = document.getElementById('worker-modal');

@@ -145,20 +145,38 @@ export class AIService {
             ? this.anonymizer.anonymize(query)
             : query;
 
-        // Check for sensitive data
-        if (this.anonymizer.hasSensitiveData(query)) {
-            this.logger.warn('Query contains potentially sensitive data');
+        // Check post-anonymization output for sensitive data (single gate).
+        // Checking anonymizedQuery (not the original) avoids double-prompting
+        // when anonymizeQueries=false and prevents false double-dialogs from
+        // column names that match sensitive patterns (e.g. SELECT email FROM t).
+        if (this.anonymizer.hasSensitiveData(anonymizedQuery)) {
+            this.logger.warn('Query contains potentially sensitive data after anonymization');
 
-            if (!config.anonymizeQueries) {
-                const proceed = await vscode.window.showWarningMessage(
-                    'Query may contain sensitive data. Anonymize before sending to AI?',
-                    'Yes, Anonymize',
-                    'Cancel'
-                );
+            const message = config.anonymizeQueries
+                ? 'Query may contain sensitive data even after anonymization. Proceed with AI analysis?'
+                : 'Query may contain sensitive data. Proceed with AI analysis?';
 
-                if (proceed !== 'Yes, Anonymize') {
-                    throw new Error('Query analysis cancelled - contains sensitive data');
-                }
+            const proceed = await vscode.window.showWarningMessage(
+                message,
+                'Send Anyway',
+                'Cancel'
+            );
+
+            if (proceed !== 'Send Anyway') {
+                throw new Error('Query analysis cancelled - contains sensitive data');
+            }
+        }
+
+        // Honor the confirmBeforeSend setting
+        if (config.confirmBeforeSend) {
+            const proceed = await vscode.window.showInformationMessage(
+                'Send query to AI for analysis?',
+                'Send',
+                'Cancel'
+            );
+
+            if (proceed !== 'Send') {
+                throw new Error('Query analysis cancelled by user');
             }
         }
 
@@ -291,6 +309,7 @@ export class AIService {
             enabled: config.get<boolean>('enabled', true),
             anonymizeQueries: config.get<boolean>('anonymizeQueries', true),
             includeSchemaContext: config.get<boolean>('includeSchemaContext', true),
+            confirmBeforeSend: config.get<boolean>('confirmBeforeSend', false),
             openaiModel: config.get<string>('openaiModel', 'gpt-4o-mini'),
             anthropicModel: config.get<string>('anthropicModel', 'claude-3-5-sonnet-20241022'),
             ollamaEndpoint: config.get<string>('ollamaEndpoint', 'http://localhost:11434'),
